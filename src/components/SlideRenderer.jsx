@@ -18,6 +18,9 @@ function SlideRenderer({
   slide,
   item,
   scale = 1,
+  // Output text multiplier (see utils/outputTextScale). Left at 1 for the
+  // operator's preview so it doesn't change size with the output setting.
+  textScale = 1,
   fullscreen = false,
   videoRef: externalVideoRef,
   iframeRef: externalIframeRef,
@@ -34,7 +37,7 @@ function SlideRenderer({
   const bg = bgToCss(effectiveBg);
 
   const textColor = item?.textColor || '#ffffff';
-  const fontSize = (item?.fontSize || 44) * scale;
+  const fontSize = (item?.fontSize || 44) * scale * textScale;
   const fontFamily = item?.fontFamily || 'Georgia';
   const lines = slide?.lines || '';
   const textAlign = slide?.textAlign || 'center';

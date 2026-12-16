@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import SlideRenderer from './SlideRenderer';
 import { getTransition, subscribeTransition } from '../store/transitionSettings';
+import { useOutputTextScale } from '../utils/outputTextScale';
 
 // ── Signatures ────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,7 @@ function sigOf(slide) {
  *   - the same background video continues across the change (so it keeps playing).
  */
 export default function FadeSlide({ slide, item, videoRef }) {
+  const ts = useOutputTextScale();
   const [config, setConfig] = useState(getTransition);
   useEffect(() => subscribeTransition(setConfig), []);
 
@@ -108,7 +110,7 @@ export default function FadeSlide({ slide, item, videoRef }) {
       {/* Outgoing slide (fading out beneath) */}
       {under && (
         <div key={under.key} style={{ position: 'absolute', inset: 0 }}>
-          <SlideRenderer slide={under.slide} item={under.item} fullscreen />
+          <SlideRenderer slide={under.slide} item={under.item} fullscreen textScale={ts} />
         </div>
       )}
 
@@ -120,7 +122,7 @@ export default function FadeSlide({ slide, item, videoRef }) {
           animation: fading ? `cpSlideFadeIn ${duration}ms ease` : 'none',
         }}
       >
-        <SlideRenderer slide={top.slide} item={top.item} fullscreen videoRef={videoRef} />
+        <SlideRenderer slide={top.slide} item={top.item} fullscreen videoRef={videoRef} textScale={ts} />
       </div>
     </div>
   );

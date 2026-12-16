@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BROADCAST_CHANNEL } from '../store/AppContext';
+import { useOutputTextScale } from '../utils/outputTextScale';
 
 /**
  * Lower-third overlay (Bible verse / announcement / custom text) drawn over the
@@ -11,6 +12,7 @@ import { BROADCAST_CHANNEL } from '../store/AppContext';
  *   align    : 'left' (default) | 'center' | 'right'
  */
 export default function LowerThird() {
+  const ts = useOutputTextScale();
   const [data, setData] = useState({ active: false, text: '', label: '', source: '' });
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export default function LowerThird() {
   const position = data?.position || 'bottom';
   const align = data?.align || 'left';
   const fontFamily = data?.fontFamily || 'Georgia, serif';
-  const fontScale = typeof data?.fontScale === 'number' ? data.fontScale : 1;
+  const fontScale = (typeof data?.fontScale === 'number' ? data.fontScale : 1) * ts;
 
   // Vertical placement + scrim direction
   const vertical =

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SlideCanvas } from './SlideCanvas';
 import { BROADCAST_CHANNEL } from '../store/AppContext';
+import { useOutputTextScale, scaleCss } from '../utils/outputTextScale';
 import {
   TIMER_TYPES,
   getElapsedMs,
@@ -14,6 +15,7 @@ import {
 // ── Bottom-left quadrant: timer display ───────────────────────────────────────
 
 function TimerQuadrant({ timers }) {
+  const ts = useOutputTextScale();
   const [clock, setClock] = useState(formatClock());
   const [, tick] = useState(0);
 
@@ -45,20 +47,20 @@ function TimerQuadrant({ timers }) {
         paddingBottom: hasActive ? 6 : 10, flexShrink: 0,
       }}>
         <div style={{
-          fontSize: hasActive ? 'clamp(16px, 2vw, 26px)' : 'clamp(24px, 3.5vw, 44px)',
+          fontSize: scaleCss(hasActive ? 'clamp(16px, 2vw, 26px)' : 'clamp(24px, 3.5vw, 44px)', ts),
           fontFamily: 'Georgia', color: 'rgba(255,255,255,0.85)', letterSpacing: '0.05em', lineHeight: 1,
         }}>
           {clock}
         </div>
         {clockTimers.length > 0 && clockTimers.map(t => (
-          <div key={t.id} style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>{t.name}</div>
+          <div key={t.id} style={{ fontSize: scaleCss(11, ts), color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>{t.name}</div>
         ))}
       </div>
 
       {/* Active countdown / stopwatch timers — large and dominant */}
       {!hasActive ? (
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.18)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+          <span style={{ fontSize: scaleCss(11, ts), color: 'rgba(255,255,255,0.18)', textTransform: 'uppercase', letterSpacing: '1px' }}>
             No active timers
           </span>
         </div>
@@ -85,17 +87,17 @@ function TimerQuadrant({ timers }) {
             return (
               <div key={timer.id} style={{ flexShrink: 0, textAlign: 'center' }}>
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 10, marginBottom: 2 }}>
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                  <span style={{ fontSize: scaleCss(13, ts), color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '1px' }}>
                     {timer.name}
                   </span>
                   {expired && (
-                    <span style={{ fontSize: 12, fontWeight: 700, color: '#ef4444', letterSpacing: '2px' }}>
+                    <span style={{ fontSize: scaleCss(12, ts), fontWeight: 700, color: '#ef4444', letterSpacing: '2px' }}>
                       {overtime ? 'OVERTIME' : 'TIME'}
                     </span>
                   )}
                 </div>
                 <div style={{
-                  fontSize: 'clamp(48px, 9vw, 150px)', fontFamily: 'Georgia', fontWeight: 500,
+                  fontSize: scaleCss('clamp(48px, 9vw, 150px)', ts), fontFamily: 'Georgia', fontWeight: 500,
                   color: timeColor, letterSpacing: '0.03em', lineHeight: 1,
                   fontVariantNumeric: 'tabular-nums',
                   textShadow: expired ? '0 0 32px rgba(239,68,68,0.6)'
@@ -124,6 +126,7 @@ function TimerQuadrant({ timers }) {
 // ── Bottom-right quadrant: stage announcement ─────────────────────────────────
 
 function AnnouncementQuadrant({ announcement }) {
+  const ts = useOutputTextScale();
   const hasMsg = !!announcement?.text;
 
   return (
@@ -135,7 +138,7 @@ function AnnouncementQuadrant({ announcement }) {
       {hasMsg ? (
         <>
           <div style={{
-            fontSize: announcement.fontSize ?? 'clamp(14px, 2.2vw, 30px)',
+            fontSize: scaleCss(announcement.fontSize ?? 'clamp(14px, 2.2vw, 30px)', ts),
             color: '#ffffff',
             fontFamily: 'Georgia',
             lineHeight: 1.55,
@@ -145,12 +148,12 @@ function AnnouncementQuadrant({ announcement }) {
           }}>
             {announcement.text}
           </div>
-          <div style={{ marginTop: 14, fontSize: 9, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1.2px' }}>
+          <div style={{ marginTop: 14, fontSize: scaleCss(9, ts), color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1.2px' }}>
             Stage Announcement
           </div>
         </>
       ) : (
-        <div style={{ color: 'rgba(255,255,255,0.12)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px' }}>
+        <div style={{ color: 'rgba(255,255,255,0.12)', fontSize: scaleCss(11, ts), textTransform: 'uppercase', letterSpacing: '1px' }}>
           No announcement
         </div>
       )}

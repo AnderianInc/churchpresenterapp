@@ -6,6 +6,7 @@ import TimerOutput from './TimerOutput';
 import LowerThird from './LowerThird';
 import { readLiveState } from '../store/liveStateSync';
 import { makeBroadcastMsg, BROADCAST_CHANNEL } from '../store/AppContext';
+import { useOutputTextScale } from '../utils/outputTextScale';
 
 function getQueryParams() {
   const search = window.location.search || '';
@@ -126,6 +127,7 @@ function HoverToolbar({ outputId }) {
 // ── Main OutputView ───────────────────────────────────────────────────────────
 
 export default function OutputView() {
+  const ts = useOutputTextScale();
   const params = getQueryParams();
   const role = params.get('role') || 'presentation';
   const outputId = params.get('id');
@@ -389,6 +391,7 @@ export default function OutputView() {
           item={slide?.item}
           fullscreen
           videoRef={videoRef}
+          textScale={ts}
         />
         <HoverToolbar outputId={outputId} />
       </div>

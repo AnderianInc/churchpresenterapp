@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import CameraBackground from './CameraBackground';
 import { videoFitStyle, videoContainerStyle, imageBackgroundSize } from '../utils/videoFit';
+import { useOutputTextScale, scaleCss } from '../utils/outputTextScale';
 
 /**
  * Shared slide preview panel used by both StageView and ConfidenceMonitor.
@@ -13,6 +14,7 @@ import { videoFitStyle, videoContainerStyle, imageBackgroundSize } from '../util
  * @param {string}  flex         - CSS flex value for the outer container (default '1').
  */
 export function SlideCanvas({ slide, isBlackout = false, label, accent, dimmed = false, flex = '1', videoRef }) {
+  const ts = useOutputTextScale();
   const effectiveBg = slide?.background || slide?.item?.background;
   const bgType  = effectiveBg?.type;
   const bgValue = effectiveBg?.value;
@@ -145,7 +147,7 @@ export function SlideCanvas({ slide, isBlackout = false, label, accent, dimmed =
         ) : slide ? (
           <>
             <div style={{
-              fontSize: 'clamp(16px, 2.8vw, 40px)',
+              fontSize: scaleCss('clamp(16px, 2.8vw, 40px)', ts),
               color: textColor, fontFamily, lineHeight: 1.55,
               whiteSpace: 'pre-line',
               textShadow: '0 2px 12px rgba(0,0,0,0.8)',
@@ -162,7 +164,7 @@ export function SlideCanvas({ slide, isBlackout = false, label, accent, dimmed =
                 border: '1px solid rgba(255,255,255,0.1)',
               }}>
                 <pre style={{
-                  margin: 0, fontSize: 'clamp(10px, 1.2vw, 15px)',
+                  margin: 0, fontSize: scaleCss('clamp(10px, 1.2vw, 15px)', ts),
                   color: 'rgba(255,220,100,0.9)', fontFamily: 'monospace',
                   lineHeight: 1.8, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
                 }}>{slide.chords}</pre>

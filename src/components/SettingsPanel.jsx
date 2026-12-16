@@ -7,6 +7,7 @@ import HelpPanel from './HelpPanel';
 import LogsTab from './LogsTab';
 import useAutosave from '../hooks/useAutosave';
 import { getTransition, setTransition } from '../store/transitionSettings';
+import { clampTextScale } from '../utils/outputTextScale';
 
 const PLATFORM_PRESETS = {
   facebook:  { name: 'Facebook Live',   color: '#1877F2', icon: '📘', rtmpUrl: 'rtmps://live-api-s.facebook.com:443/rtmp/' },
@@ -55,14 +56,14 @@ const TEXT_SIZE_CONTROLS = [
 ];
 
 // Draft-then-save: the value only persists on release, so dragging doesn't write settings on every tick
-function SizeSlider({ label, hint, min, max, value, onSave }) {
+function SizeSlider({ label, hint, min, max, value, onSave, unit = 'px' }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => { setDraft(value); }, [value]);
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{label}</span>
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', fontFamily: 'var(--font)' }}>{draft}px</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', fontFamily: 'var(--font)' }}>{draft}{unit}</span>
       </div>
       <input
         type="range" min={min} max={max} value={draft}
@@ -404,6 +405,17 @@ function DevicesTab({ settings, saveSettings }) {
             onSave={(v) => saveSettings({ [c.key]: v })}
           />
         ))}
+        {/* Output text scale: one multiplier for all audience/stage outputs.
+            Stored as a fraction (1 = 100%) and shown as a percentage. */}
+        <SizeSlider
+          label="All output screens"
+          hint="Scales all text on Program, Stream, Stage, Confidence monitor and Timer outputs"
+          min={50}
+          max={200}
+          unit="%"
+          value={Math.round(clampTextScale(settings?.outputTextScale) * 100)}
+          onSave={(v) => saveSettings({ outputTextScale: clampTextScale(v / 100) })}
+        />
       </Section>
     </>
   );
