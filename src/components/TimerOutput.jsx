@@ -9,6 +9,7 @@ import {
   formatMs,
   formatClock,
 } from '../utils/timerEngine';
+import { useOutputTextScale, scaleCss } from '../utils/outputTextScale';
 
 /**
  * Full-screen Timer output — shows the wall clock, active countdown / stopwatch
@@ -23,6 +24,7 @@ export default function TimerOutput({ isBlackout }) {
   const [announcement, setAnnouncement] = useState(null);
   const [clock, setClock] = useState(formatClock());
   const [, tick] = useState(0);
+  const ts = useOutputTextScale();
 
   useEffect(() => {
     const id = setInterval(() => { setClock(formatClock()); tick(n => n + 1); }, 500);
@@ -81,14 +83,14 @@ export default function TimerOutput({ isBlackout }) {
         flex: activeTimers.length ? '0 0 auto' : 1,
       }}>
         <div style={{
-          fontSize: activeTimers.length ? 'clamp(22px, 3vw, 44px)' : 'clamp(48px, 12vw, 220px)',
+          fontSize: scaleCss(activeTimers.length ? 'clamp(22px, 3vw, 44px)' : 'clamp(48px, 12vw, 220px)', ts),
           fontFamily: 'Georgia', color: 'rgba(255,255,255,0.9)',
           letterSpacing: '0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums',
         }}>
           {clock}
         </div>
         {activeTimers.length === 0 && (
-          <div style={{ marginTop: 18, fontSize: 13, color: 'rgba(255,255,255,0.2)', textTransform: 'uppercase', letterSpacing: '2px' }}>
+          <div style={{ marginTop: 18, fontSize: scaleCss(13, ts), color: 'rgba(255,255,255,0.2)', textTransform: 'uppercase', letterSpacing: '2px' }}>
             Current Time
           </div>
         )}
@@ -118,17 +120,17 @@ export default function TimerOutput({ isBlackout }) {
             return (
               <div key={timer.id} style={{ textAlign: 'center', width: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 14, marginBottom: 6 }}>
-                  <span style={{ fontSize: 'clamp(14px, 1.8vw, 24px)', color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '2px' }}>
+                  <span style={{ fontSize: scaleCss('clamp(14px, 1.8vw, 24px)', ts), color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '2px' }}>
                     {timer.name}
                   </span>
                   {expired && (
-                    <span style={{ fontSize: 'clamp(14px, 1.6vw, 22px)', fontWeight: 700, color: '#ef4444', letterSpacing: '3px' }}>
+                    <span style={{ fontSize: scaleCss('clamp(14px, 1.6vw, 22px)', ts), fontWeight: 700, color: '#ef4444', letterSpacing: '3px' }}>
                       {overtime ? 'OVERTIME' : 'TIME'}
                     </span>
                   )}
                 </div>
                 <div style={{
-                  fontSize: 'clamp(72px, 18vw, 340px)', fontFamily: 'Georgia', fontWeight: 500,
+                  fontSize: scaleCss('clamp(72px, 18vw, 340px)', ts), fontFamily: 'Georgia', fontWeight: 500,
                   color: timeColor, letterSpacing: '0.02em', lineHeight: 1, fontVariantNumeric: 'tabular-nums',
                   textShadow: expired ? '0 0 48px rgba(239,68,68,0.6)'
                     : nearEnd ? '0 0 40px rgba(251,191,36,0.5)' : 'none',
@@ -158,12 +160,12 @@ export default function TimerOutput({ isBlackout }) {
           background: 'rgba(255,255,255,0.02)',
         }}>
           <div style={{
-            fontSize: 'clamp(20px, 3vw, 48px)', color: '#ffffff', fontFamily: 'Georgia',
+            fontSize: scaleCss('clamp(20px, 3vw, 48px)', ts), color: '#ffffff', fontFamily: 'Georgia',
             lineHeight: 1.4, whiteSpace: 'pre-line', textShadow: '0 2px 16px rgba(0,0,0,0.8)',
           }}>
             {announcement.text}
           </div>
-          <div style={{ marginTop: 12, fontSize: 11, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '2px' }}>
+          <div style={{ marginTop: 12, fontSize: scaleCss(11, ts), color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '2px' }}>
             Announcement
           </div>
         </div>

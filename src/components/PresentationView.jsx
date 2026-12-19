@@ -5,8 +5,10 @@ import LowerThird from './LowerThird';
 import { readLiveState } from '../store/liveStateSync';
 import { BROADCAST_CHANNEL } from '../store/AppContext';
 import { perfMonitor } from '../utils/perfMonitor';
+import { useOutputTextScale } from '../utils/outputTextScale';
 
 export default function PresentationView() {
+  const ts = useOutputTextScale();
   const [slide, setSlide] = useState(null);
   const [isBlackout, setIsBlackout] = useState(false);
   const [isClear, setIsClear] = useState(false);
@@ -137,7 +139,7 @@ export default function PresentationView() {
     return (
       <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
         {macDragStrip}
-        <SlideRenderer slide={{ ...slide, lines: '', chords: '' }} item={slide.item} fullscreen videoRef={videoRef} />
+        <SlideRenderer slide={{ ...slide, lines: '', chords: '' }} item={slide.item} fullscreen videoRef={videoRef} textScale={ts} />
       </div>
     );
   }

@@ -9,6 +9,10 @@ import { writeLiveState } from './liveStateSync';
 export const BROADCAST_CHANNEL = 'cp_presentation';
 export const makeBroadcastMsg = (type, payload) => ({ type, payload });
 
+// Settings that affect how output windows render. Changes to these are pushed
+// live over BroadcastChannel so open outputs update without a restart.
+export const OUTPUT_SETTINGS_KEYS = ['outputTextScale'];
+
 export function normalizeLiveSource(source = {}) {
   return {
     sourceType: source?.sourceType || 'camera',
@@ -250,6 +254,15 @@ export function AppProvider({ children }) {
   const saveSettings = useCallback(async (partial) => {
     const next = { ...settings, ...partial };
     setSettings(next);
+    // Push output-rendering settings to already-open output windows. Only a
+    // whitelist is sent so one window's full settings never overwrite another's.
+    const liveKeys = OUTPUT_SETTINGS_KEYS.filter(k => k in partial);
+    if (liveKeys.length && typeof BroadcastChannel !== 'undefined') {
+      const payload = Object.fromEntries(liveKeys.map(k => [k, partial[k]]));
+      const ch = new BroadcastChannel(BROADCAST_CHANNEL);
+      ch.postMessage({ type: 'settings-update', payload });
+      ch.close();
+    }
     setSaveStatus('saving');
     try {
       if (isElectron) {
@@ -261,6 +274,21 @@ export function AppProvider({ children }) {
       }
     } catch { setSaveStatus('error'); }
   }, [settings, isElectron]);
+
+  // Receive live output-setting changes from the operator window. Applies to
+  // local state only — never writes to storage, so output windows can't clobber
+  // the operator's saved settings.
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return undefined;
+    const ch = new BroadcastChannel(BROADCAST_CHANNEL);
+    ch.onmessage = (e) => {
+      if (e.data?.type !== 'settings-update' || !e.data.payload) return;
+      const incoming = e.data.payload;
+      const accepted = Object.fromEntries(OUTPUT_SETTINGS_KEYS.filter(k => k in incoming).map(k => [k, incoming[k]]));
+      if (Object.keys(accepted).length) setSettings(prev => ({ ...prev, ...accepted }));
+    };
+    return () => ch.close();
+  }, []);
 
   // Electron listeners
   useEffect(() => {

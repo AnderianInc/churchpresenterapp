@@ -89,10 +89,36 @@ export function validateScheduleArray(raw) {
 // Text sizes (px) for the non-song text types. Per-item fontSize still overrides these where it exists.
 export const TEXT_SIZE_DEFAULTS = { stageAnnouncementFontSize: 30, scriptureFontSize: 38 };
 
+// Saved timer templates shown in the Timers panel. `durationSecs` is only
+// meaningful for countdowns; stopwatch/clock presets store 0.
+const TIMER_PRESET_TYPES = ['countdown', 'stopwatch', 'clock'];
+
+export function validateTimerPresets(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(p => p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim())
+    .filter(p => TIMER_PRESET_TYPES.includes(p.type))
+    .map(p => ({
+      id: typeof p.id === 'string' && p.id ? p.id : uuidv4(),
+      name: p.name.trim(),
+      type: p.type,
+      durationSecs: p.type === 'countdown' && Number.isFinite(p.durationSecs) ? Math.max(1, Math.round(p.durationSecs)) : 0,
+    }));
+}
+
 export function validateSettings(raw) {
-  const defaults = { ...TEXT_SIZE_DEFAULTS, theme: 'dark', defaultFontSize: 44, defaultFont: 'Georgia' };
+  const defaults = {
+    ...TEXT_SIZE_DEFAULTS,
+    theme: 'dark', defaultFontSize: 44, defaultFont: 'Georgia',
+    outputTextScale: 1,
+    timerPresets: [],
+  };
   if (!raw || typeof raw !== 'object') return defaults;
-  return { ...defaults, ...raw };
+  return {
+    ...defaults,
+    ...raw,
+    timerPresets: validateTimerPresets(raw.timerPresets),
+  };
 }
 
 // Safe JSON parse — returns null on any error

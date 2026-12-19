@@ -34,6 +34,9 @@ function broadcastAnnouncement(text, fontSize) {
   window.electronAPI?.sendStageAnnouncement?.(payload);
 }
 
+const DEFAULT_TIMER_NAMES = { countdown: 'Timer', stopwatch: 'Stopwatch', clock: 'Clock' };
+const NO_PRESETS = [];
+
 // ── TimerPanel ────────────────────────────────────────────────────────────────
 
 export default function TimerPanel() {
@@ -89,7 +92,7 @@ export default function TimerPanel() {
   }, []);
 
   const addTimer = useCallback(() => {
-    const name = newName.trim() || { [TIMER_TYPES.COUNTDOWN]: 'Timer', [TIMER_TYPES.STOPWATCH]: 'Stopwatch', [TIMER_TYPES.CLOCK]: 'Clock' }[newType];
+    const name = newName.trim() || DEFAULT_TIMER_NAMES[newType];
     const durationSecs = newType === TIMER_TYPES.COUNTDOWN ? newMins * 60 + newSecs : 0;
     const timer = createTimer(name, newType, Math.max(1, durationSecs));
     setTimers(prev => [...prev, timer]);
@@ -97,6 +100,39 @@ export default function TimerPanel() {
   }, [newName, newType, newMins, newSecs]);
 
   const removeTimer = useCallback((id) => setTimers(prev => prev.filter(t => t.id !== id)), []);
+
+  // Move a timer one slot up (dir = -1) or down (dir = 1). Order drives the
+  // order on every output that lists timers.
+  const moveTimer = useCallback((id, dir) => {
+    setTimers(prev => {
+      const i = prev.findIndex(t => t.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      const next = prev.slice();
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }, []);
+
+  // ── Presets (saved in settings so they persist across restarts) ─────────────
+  const presets = settings?.timerPresets ?? NO_PRESETS;
+
+  const savePreset = useCallback(() => {
+    const name = newName.trim() || DEFAULT_TIMER_NAMES[newType];
+    const durationSecs = newType === TIMER_TYPES.COUNTDOWN ? Math.max(1, newMins * 60 + newSecs) : 0;
+    const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2);
+    saveSettings({ timerPresets: [...presets, { id, name, type: newType, durationSecs }] });
+  }, [newName, newType, newMins, newSecs, presets, saveSettings]);
+
+  const deletePreset = useCallback((id) => {
+    saveSettings({ timerPresets: presets.filter(p => p.id !== id) });
+  }, [presets, saveSettings]);
+
+  const addFromPreset = useCallback((preset) => {
+    setTimers(prev => [...prev, createTimer(preset.name, preset.type, Math.max(1, preset.durationSecs))]);
+  }, []);
 
   const [sizeDraft, setSizeDraft] = useState(announcementSize);
   useEffect(() => { setSizeDraft(announcementSize); }, [announcementSize]);
@@ -208,10 +244,52 @@ export default function TimerPanel() {
               </div>
             )}
 
-            <button onClick={addTimer} style={{ ...primaryBtn(), alignSelf: 'flex-end', paddingLeft: 18, paddingRight: 18 }}>
-              + Add
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+              <button onClick={savePreset} title="Save this name, type and duration as a reusable preset" style={{ ...ghostBtn, padding: '5px 10px' }}>
+                ☆ Save as preset
+              </button>
+              <button onClick={addTimer} style={{ ...primaryBtn(), paddingLeft: 18, paddingRight: 18 }}>
+                + Add
+              </button>
+            </div>
           </div>
+        </div>
+
+        {/* ── Presets ──────────────────────────────────────────────────── */}
+        <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)' }}>
+          <div style={sectionHead}>
+            Presets {presets.length > 0 && <span style={{ color: 'rgba(255,255,255,0.25)' }}>({presets.length})</span>}
+          </div>
+          {presets.length === 0 ? (
+            <div style={{ fontSize: 10, color: 'var(--text-dim)', lineHeight: 1.5 }}>
+              No presets yet — set a name and duration above and click ☆ Save as preset.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+              {presets.map(preset => (
+                <div key={preset.id} style={{
+                  display: 'flex', alignItems: 'stretch', overflow: 'hidden',
+                  background: 'var(--bg-hover)', border: '1px solid var(--border)', borderRadius: 5,
+                }}>
+                  <button
+                    onClick={() => addFromPreset(preset)}
+                    title={`Add "${preset.name}" to the timers`}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font)', fontSize: 11, padding: '4px 8px', display: 'flex', alignItems: 'baseline', gap: 6 }}
+                  >
+                    <span>+ {preset.name}</span>
+                    <span style={{ fontSize: 9, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
+                      {preset.type === TIMER_TYPES.COUNTDOWN ? formatMs(preset.durationSecs * 1000) : preset.type}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => deletePreset(preset.id)}
+                    title="Delete preset"
+                    style={{ background: 'transparent', border: 'none', borderLeft: '1px solid var(--border)', color: 'var(--text-dim)', cursor: 'pointer', fontSize: 11, padding: '0 7px' }}
+                  >✕</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* ── Active timers ────────────────────────────────────────────── */}
@@ -227,7 +305,7 @@ export default function TimerPanel() {
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {timers.map(timer => {
+            {timers.map((timer, idx) => {
               const elapsed   = getElapsedMs(timer, now);
               const remaining = getRemainingMs(timer, now);
               const countdown = getCountdownMs(timer, now); // signed — negative in overtime
@@ -254,6 +332,18 @@ export default function TimerPanel() {
                     <span style={{ flex: 1, fontSize: 11, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {timer.name}
                     </span>
+                    <button
+                      onClick={() => moveTimer(timer.id, -1)}
+                      disabled={idx === 0}
+                      title="Move up"
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: idx === 0 ? 'default' : 'pointer', opacity: idx === 0 ? 0.3 : 1, fontSize: 10, padding: '0 2px' }}
+                    >▲</button>
+                    <button
+                      onClick={() => moveTimer(timer.id, 1)}
+                      disabled={idx === timers.length - 1}
+                      title="Move down"
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: idx === timers.length - 1 ? 'default' : 'pointer', opacity: idx === timers.length - 1 ? 0.3 : 1, fontSize: 10, padding: '0 2px' }}
+                    >▼</button>
                     <span style={{ fontSize: 9, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       {timer.type}
                     </span>

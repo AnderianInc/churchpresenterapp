@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BROADCAST_CHANNEL } from '../store/AppContext';
+import { useOutputTextScale, scaleCss } from '../utils/outputTextScale';
 
 /**
  * StreamView — fullscreen stream output window.
@@ -12,6 +13,7 @@ import { BROADCAST_CHANNEL } from '../store/AppContext';
  *  - Blackout flag → full black overlay
  */
 export default function StreamView() {
+  const ts = useOutputTextScale();
   const [mediaSourceId, setMediaSourceId] = useState(null);
   const [sourceLabel, setSourceLabel] = useState('');
   const [captureError, setCaptureError] = useState('');
@@ -232,7 +234,7 @@ export default function StreamView() {
 
         {lowerThird.label && (
           <div style={{
-            fontSize: 15, fontWeight: 700, color: '#7cb9fa',
+            fontSize: scaleCss(15, ts), fontWeight: 700, color: '#7cb9fa',
             fontFamily: 'Georgia, serif', marginBottom: 6,
             textShadow: '0 1px 6px rgba(0,0,0,0.9)',
             letterSpacing: '0.5px', textTransform: 'uppercase',
@@ -242,7 +244,7 @@ export default function StreamView() {
         )}
 
         <div style={{
-          fontSize: 28, color: '#ffffff', fontFamily: 'Georgia, serif',
+          fontSize: scaleCss(28, ts), color: '#ffffff', fontFamily: 'Georgia, serif',
           lineHeight: 1.5, textShadow: '0 2px 8px rgba(0,0,0,0.95)',
           maxWidth: '80%',
         }}>
@@ -251,7 +253,7 @@ export default function StreamView() {
 
         {lowerThird.source && (
           <div style={{
-            fontSize: 15, color: 'rgba(255,255,255,0.6)',
+            fontSize: scaleCss(15, ts), color: 'rgba(255,255,255,0.6)',
             fontFamily: 'Georgia, serif', marginTop: 6,
             fontStyle: 'italic', textShadow: '0 1px 4px rgba(0,0,0,0.9)',
           }}>
